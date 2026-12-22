@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Frequency — Real-Time Situational Awareness &amp; OSINT Radar</title>
+  <title>Frequency — Real-Time Situational Awareness &amp; OSINT</title>
   <meta name="description" content="Open-source real-time situational awareness combining live public telemetry and eyewitness verification with zero engagement algorithms.">
   <meta name="theme-color" content="#0b0e13">
   <link rel="manifest" href="/manifest.json">
@@ -14,126 +14,151 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Top Bar -->
-    <header class="topbar" role="banner">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true"></span>
+  <div class="shell">
+    <!-- 3-Item Calm Header -->
+    <header class="header" role="banner">
+      <div class="f-row" style="--gap:10px">
+        <span class="status-dot" id="live-dot" title="Live SSE stream"></span>
         <h1 class="brand-title">Frequency</h1>
-        <span class="live-badge" id="live-status" title="Server-Sent Events stream status">LIVE</span>
+        <button id="scope-trigger" class="f-btn f-btn--sm" type="button">
+          <span id="scope-label">Zürich · 250 km</span>
+          <i data-lucide="chevron-down" class="ic"></i>
+        </button>
       </div>
 
-      <div class="controls-bar">
-        <label class="control-group" aria-label="Region Hub">
-          <span class="control-label">Hub</span>
-          <select id="hub-select" class="select-input">
-            <option value="zurich" selected>Zürich</option>
-            <option value="bern">Bern</option>
-            <option value="berlin">Berlin</option>
-            <option value="dach">DACH</option>
-            <option value="global">Global</option>
-          </select>
-        </label>
-
-        <label class="control-group" aria-label="Radar Range">
-          <span class="control-label">Range</span>
-          <select id="range-select" class="select-input">
-            <option value="15">15 km</option>
-            <option value="50">50 km</option>
-            <option value="250" selected>250 km</option>
-            <option value="0">Global</option>
-          </select>
-        </label>
-
-        <div class="search-wrap">
-          <input id="search-input" class="search-input" type="search" placeholder="Filter events, CVEs, stations..." autocomplete="off">
+      <div class="f-row">
+        <div class="search-box">
+          <i data-lucide="search" class="ic search-ic"></i>
+          <input id="search-input" class="f-field search-field" type="search" placeholder="Filter signals, CVEs, places..." autocomplete="off">
         </div>
+        <button id="sources-btn" class="f-btn f-btn--sm" type="button" title="Feed health & attribution">
+          <i data-lucide="activity" class="ic"></i>
+          <span id="sources-count" class="f-mono">0/0</span>
+        </button>
       </div>
 
-      <div class="topbar-meta">
-        <span id="event-counter" class="mono-stat">0 signals</span>
-        <button id="sources-btn" class="ghost-btn" type="button">Sources</button>
+      <!-- Scope Popover (Hub + Range Dial) -->
+      <div id="scope-popover" class="f-surface popover f-stack hidden" role="dialog" aria-label="Location and Range">
+        <span class="section-label">Region Hub</span>
+        <select id="hub-select" class="f-field">
+          <option value="zurich" selected>Zürich (CH)</option>
+          <option value="bern">Bern (CH)</option>
+          <option value="berlin">Berlin (DE)</option>
+          <option value="dach">DACH Region</option>
+          <option value="global">Global</option>
+        </select>
+        <span class="section-label">Radar Range</span>
+        <div class="f-row f-row--wrap" id="range-chips">
+          <button class="f-chip" data-range="15" type="button">15 km</button>
+          <button class="f-chip" data-range="50" type="button">50 km</button>
+          <button class="f-chip is-active" data-range="250" type="button">250 km</button>
+          <button class="f-chip" data-range="0" type="button">Global</button>
+        </div>
       </div>
     </header>
 
-    <!-- Domain Filter Strip -->
-    <nav class="filter-strip" aria-label="Event Categories">
-      <button class="chip active" data-domain="ALL" type="button">All</button>
-      <button class="chip" data-domain="HAZARD" type="button">Hazards &amp; Alerts</button>
-      <button class="chip" data-domain="TRANSIT" type="button">Transit</button>
-      <button class="chip" data-domain="HYDRO" type="button">Hydro &amp; Rivers</button>
-      <button class="chip" data-domain="CYBER" type="button">Digital Grid</button>
-    </nav>
+    <div class="body-grid">
+      <!-- Slim Left Rail (Desktop) / Bottom Nav (Mobile) -->
+      <nav class="rail" aria-label="Primary Views">
+        <button class="rail-btn is-active" data-view="stream" type="button">
+          <i data-lucide="newspaper" class="ic-lg"></i>
+          <span>Stream</span>
+        </button>
+        <button class="rail-btn" data-view="radar" type="button">
+          <i data-lucide="radar" class="ic-lg"></i>
+          <span>Radar</span>
+        </button>
+        <button class="rail-btn" data-view="static" type="button">
+          <i data-lucide="radio" class="ic-lg"></i>
+          <span>Static</span>
+        </button>
+        <button class="rail-btn" data-view="digital" type="button">
+          <i data-lucide="globe" class="ic-lg"></i>
+          <span>Digital</span>
+        </button>
+      </nav>
 
-    <!-- Main Content: Full Map + Responsive Side Panel -->
-    <main class="workspace">
-      <section class="radar-pane active" id="pane-radar" aria-label="Interactive Radar Map">
-        <div id="map" class="map-canvas"></div>
-        <div class="map-legend" aria-label="Severity Legend">
-          <span><i class="dot sev-5"></i>Critical</span>
-          <span><i class="dot sev-4"></i>High</span>
-          <span><i class="dot sev-3"></i>Moderate</span>
-          <span><i class="dot sev-2"></i>Notice</span>
-          <span><i class="dot sev-1"></i>Nominal</span>
-        </div>
-      </section>
+      <!-- Main Stage -->
+      <main class="main" id="main-stage">
+        <!-- STREAM / STATIC / DIGITAL FEED STAGE -->
+        <section id="stage-feed" class="content-col f-stack" style="--gap:14px">
+          <div class="f-row f-row--between f-row--wrap">
+            <div>
+              <h2 id="view-heading" class="view-title">Stream</h2>
+              <p id="view-subtitle" class="f-dim" style="margin:2px 0 0"></p>
+            </div>
+            <div class="f-row f-row--wrap" id="domain-chips">
+              <button class="f-chip is-active" data-domain="ALL" type="button">All</button>
+              <button class="f-chip" data-domain="HAZARD" type="button">Hazards</button>
+              <button class="f-chip" data-domain="TRANSIT" type="button">Transit</button>
+              <button class="f-chip" data-domain="HYDRO" type="button">Hydro</button>
+              <button class="f-chip" data-domain="CYBER" type="button">Cyber</button>
+            </div>
+          </div>
 
-      <aside class="feed-pane" id="pane-feed" aria-label="Chronological Feed">
-        <div class="pane-tabs" role="tablist">
-          <button class="pane-tab active" data-feed-tab="local" role="tab" aria-selected="true" type="button">
-            Local Radar <span class="tab-count" id="count-local">0</span>
-          </button>
-          <button class="pane-tab" data-feed-tab="digital" role="tab" aria-selected="false" type="button">
-            Global / Digital <span class="tab-count" id="count-digital">0</span>
-          </button>
-        </div>
-        <div id="feed-list" class="feed-list" role="feed" aria-busy="false"></div>
-      </aside>
-    </main>
+          <div id="view-notice" class="f-notice hidden"></div>
+          <div id="baseline-strip" class="f-row f-row--between f-notice hidden"></div>
+          <div id="feed-list" class="f-stack" style="--gap:10px" role="feed"></div>
+        </section>
 
-    <!-- Mobile Bottom Navigation -->
-    <nav class="mobile-nav" aria-label="Primary Mobile Navigation">
-      <button class="mobile-nav-btn active" data-mobile-view="radar" type="button">Radar</button>
-      <button class="mobile-nav-btn" data-mobile-view="local" type="button">Local Feed</button>
-      <button class="mobile-nav-btn" data-mobile-view="digital" type="button">Digital Grid</button>
-      <button class="mobile-nav-btn" data-mobile-view="sources" type="button">Sources</button>
-    </nav>
+        <!-- FULL-BLEED RADAR MAP STAGE -->
+        <section id="stage-radar" class="radar-stage hidden" aria-label="Interactive Radar Map">
+          <div id="map" class="map-canvas"></div>
+          <div class="map-floating f-row f-row--wrap" id="radar-chips">
+            <button class="f-chip is-active" data-domain="ALL" type="button">All</button>
+            <button class="f-chip" data-domain="HAZARD" type="button">Hazards</button>
+            <button class="f-chip" data-domain="TRANSIT" type="button">Transit</button>
+            <button class="f-chip" data-domain="HYDRO" type="button">Hydro</button>
+          </div>
+          <div class="map-legend f-row">
+            <span><i class="dot sev-5"></i>Critical</span>
+            <span><i class="dot sev-4"></i>High</span>
+            <span><i class="dot sev-3"></i>Moderate</span>
+            <span><i class="dot sev-2"></i>Notice</span>
+            <span><i class="dot sev-1"></i>Live Node</span>
+          </div>
+        </section>
+      </main>
+    </div>
   </div>
 
-  <!-- Glass-Box Event Detail Drawer / Bottom Sheet -->
-  <div id="detail-backdrop" class="backdrop hidden" aria-hidden="true"></div>
-  <section id="detail-sheet" class="detail-sheet hidden" aria-label="Event Details" role="dialog" aria-modal="true">
-    <div class="sheet-handle" aria-hidden="true"></div>
-    <div class="sheet-header">
-      <div class="sheet-badges" id="detail-badges"></div>
-      <button id="detail-close" class="icon-btn" type="button" aria-label="Close details">&times;</button>
+  <!-- Reusable Event Detail Sheet (Bottom Sheet on Mobile, Drawer on Desktop) -->
+  <div id="detail-backdrop" class="backdrop hidden"></div>
+  <section id="detail-sheet" class="f-sheet f-stack hidden" role="dialog" aria-modal="true" aria-label="Event Details">
+    <div class="f-row f-row--between">
+      <div class="f-row f-row--wrap" id="detail-badges"></div>
+      <button id="detail-close" class="f-btn f-btn--sm" type="button" aria-label="Close">
+        <i data-lucide="x" class="ic"></i>
+      </button>
     </div>
-    <h2 id="detail-title" class="detail-title"></h2>
-    <p id="detail-summary" class="detail-summary"></p>
-
-    <div class="detail-grid" id="detail-meta"></div>
-    <div class="detail-section" id="detail-metrics-wrap">
-      <h3>Raw Telemetry</h3>
-      <div class="metrics-grid" id="detail-metrics"></div>
+    <h2 id="detail-title" class="view-title" style="margin:4px 0 0"></h2>
+    <p id="detail-summary" class="f-muted" style="margin:0"></p>
+    <div class="kv-grid" id="detail-meta"></div>
+    <div id="detail-metrics-wrap" class="f-stack" style="--gap:8px">
+      <span class="section-label">Raw Telemetry</span>
+      <div class="kv-grid" id="detail-metrics"></div>
     </div>
-    <div class="detail-section">
-      <h3>Primary Sources (Glass Box)</h3>
-      <div id="detail-sources" class="source-list"></div>
+    <div class="f-stack" style="--gap:8px">
+      <span class="section-label">Primary Sources (Glass Box)</span>
+      <div id="detail-sources" class="f-stack" style="--gap:8px"></div>
     </div>
   </section>
 
-  <!-- Sources & Feed Health Dialog -->
-  <dialog id="sources-dialog" class="sources-dialog" aria-label="Live Feed Health and Attribution">
-    <div class="dialog-header">
+  <!-- Feed Health & Attribution Dialog -->
+  <dialog id="sources-dialog" class="f-surface dialog">
+    <div class="f-row f-row--between" style="margin-bottom:14px">
       <div>
-        <h2>Live Feed Health &amp; Attribution</h2>
-        <p class="dialog-sub">Every upstream source is polled server-side with transparent license tracking and circuit breakers.</p>
+        <h2 class="view-title" style="font-size:16px">Live Feeds &amp; Attribution</h2>
+        <span class="f-dim">Server-side singleflight polling with circuit breakers and license tracking.</span>
       </div>
-      <button id="sources-close" class="icon-btn" type="button" aria-label="Close">&times;</button>
+      <button id="sources-close" class="f-btn f-btn--sm" type="button" aria-label="Close">
+        <i data-lucide="x" class="ic"></i>
+      </button>
     </div>
-    <div id="sources-list" class="sources-table"></div>
+    <div id="sources-list" class="f-stack" style="--gap:8px"></div>
   </dialog>
 
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="/app.js" type="module"></script>
 </body>

@@ -144,6 +144,7 @@ func (c SwissTransitConnector) Fetch(ctx context.Context, client *http.Client) (
 					RegionTags: []string{"CH", "DACH"},
 					PlaceName:  data.Station.Name,
 				},
+				IsNominal:  true,
 				OccurredAt: now,
 				UpdatedAt:  now,
 			})

@@ -123,6 +123,7 @@ type FrequencyEvent struct {
 	SystemicMeta *SystemicMeta    `json:"systemic_meta,omitempty"`
 	Community    CommunitySignals `json:"community"`
 	RawMetrics   map[string]any   `json:"raw_metrics,omitempty"`
+	IsNominal    bool             `json:"is_nominal,omitempty"`
 	OccurredAt   time.Time        `json:"occurred_at"`
 	UpdatedAt    time.Time        `json:"updated_at"`
 }

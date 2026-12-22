@@ -69,6 +69,7 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleListEvents(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	eq := store.EventQuery{
+		View:     q.Get("view"),
 		Domain:   q.Get("domain"),
 		Topology: q.Get("topology"),
 		PostType: q.Get("post_type"),

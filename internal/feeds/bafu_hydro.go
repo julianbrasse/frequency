@@ -151,6 +151,7 @@ func (c BAFUHydroConnector) Fetch(ctx context.Context, client *http.Client) ([]m
 				LicenseName: c.Meta().LicenseName,
 			}},
 			RawMetrics: metrics,
+			IsNominal:  sev == 1,
 			OccurredAt: occ,
 			UpdatedAt:  now,
 		})

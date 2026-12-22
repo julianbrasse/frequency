@@ -104,8 +104,8 @@ func (c AlertswissConnector) Fetch(ctx context.Context, client *http.Client) ([]
 			Domain:   model.DomainHazard,
 			Subtype:  "CIVIL_ALERT",
 			Severity: sev,
-			Title:    strings.TrimSpace(a.Title.Title),
-			Summary:  truncate(strings.TrimSpace(a.Description.Description), 320),
+			Title:    SanitizeText(a.Title.Title),
+			Summary:  truncate(SanitizeText(a.Description.Description), 320),
 			Geometry: model.Geometry{
 				Lat:        lat,
 				Lon:        lon,

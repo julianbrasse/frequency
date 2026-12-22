@@ -233,3 +233,44 @@ func NewRequest(ctx context.Context, url string) (*http.Request, error) {
 	req.Header.Set("Accept", "application/json, */*;q=0.8")
 	return req, nil
 }
+
+// SanitizeText strips basic HTML tags (such as <br/> from Alertswiss) and normalizes whitespace.
+func SanitizeText(s string) string {
+	var b []rune
+	inTag := false
+	for _, r := range s {
+		switch r {
+		case '<':
+			inTag = true
+			b = append(b, ' ')
+		case '>':
+			inTag = false
+		default:
+			if !inTag {
+				if r == '\n' || r == '\r' || r == '\t' {
+					b = append(b, ' ')
+				} else {
+					b = append(b, r)
+				}
+			}
+		}
+	}
+	// Collapse repeated spaces
+	var out []rune
+	prevSpace := true
+	for _, r := range b {
+		if r == ' ' {
+			if !prevSpace {
+				out = append(out, r)
+			}
+			prevSpace = true
+		} else {
+			out = append(out, r)
+			prevSpace = false
+		}
+	}
+	if len(out) > 0 && out[len(out)-1] == ' ' {
+		out = out[:len(out)-1]
+	}
+	return string(out)
+}

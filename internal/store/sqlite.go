@@ -24,6 +24,7 @@ type Store struct {
 
 // EventQuery specifies deterministic filters for listing events.
 type EventQuery struct {
+	View        string // "stream", "radar", "static", "digital", or "" (all)
 	Domain      string
 	Topology    string
 	PostType    string
@@ -220,6 +221,10 @@ func (s *Store) QueryEvents(ctx context.Context, q EventQuery) ([]model.Frequenc
 			continue
 		}
 
+		if !matchesView(ev, q.View) {
+			continue
+		}
+
 		if search != "" {
 			haystack := strings.ToLower(ev.Title + " " + ev.Summary + " " + ev.Geometry.PlaceName + " " + ev.Subtype)
 			if !strings.Contains(haystack, search) {
@@ -227,7 +232,7 @@ func (s *Store) QueryEvents(ctx context.Context, q EventQuery) ([]model.Frequenc
 			}
 		}
 
-		if q.Lat != nil && q.Lon != nil && q.RadiusKM > 0 {
+		if q.Lat != nil && q.Lon != nil && q.RadiusKM > 0 && strings.ToLower(q.View) != "digital" {
 			if ev.Geometry.Lat == nil || ev.Geometry.Lon == nil {
 				continue
 			}
@@ -245,6 +250,31 @@ func (s *Store) QueryEvents(ctx context.Context, q EventQuery) ([]model.Frequenc
 		return nil, err
 	}
 	return out, nil
+}
+
+func matchesView(ev model.FrequencyEvent, view string) bool {
+	switch strings.ToLower(strings.TrimSpace(view)) {
+	case "stream":
+		// Stream: verified/corroborated real events only (no nominal sensor heartbeats, no unverified raw tips).
+		if ev.IsNominal {
+			return false
+		}
+		if ev.SourceTier == model.SourceTierUnverifiedReport {
+			return false
+		}
+		return true
+	case "radar":
+		// Radar: all geolocated events including quiet baseline Live Nodes.
+		return ev.Geometry.Lat != nil && ev.Geometry.Lon != nil
+	case "digital":
+		// Digital / Global Horizon: borderless systemic events or major global severity >= 4.
+		return ev.Topology == model.TopologyNonGeoSystemic || ev.Severity >= 4
+	case "static", "":
+		// Static: pure, unfiltered chronological firehose of everything.
+		return true
+	default:
+		return true
+	}
 }
 
 // GetEvent fetches a single event by ID.
