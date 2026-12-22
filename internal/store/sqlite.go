@@ -232,12 +232,20 @@ func (s *Store) QueryEvents(ctx context.Context, q EventQuery) ([]model.Frequenc
 			}
 		}
 
-		if q.Lat != nil && q.Lon != nil && q.RadiusKM > 0 && strings.ToLower(q.View) != "digital" {
-			if ev.Geometry.Lat == nil || ev.Geometry.Lon == nil {
-				continue
-			}
-			if HaversineKM(*q.Lat, *q.Lon, *ev.Geometry.Lat, *ev.Geometry.Lon) > q.RadiusKM {
-				continue
+		if q.Lat != nil && q.Lon != nil && q.RadiusKM > 0 {
+			// Borderless systemic events (cloud outages, critical CVEs) have no single GPS pin;
+			// include them in Stream/Static regardless of local radius, while Radar stays strictly spatial.
+			if ev.Topology == model.TopologyNonGeoSystemic {
+				if strings.ToLower(q.View) == "radar" {
+					continue
+				}
+			} else {
+				if ev.Geometry.Lat == nil || ev.Geometry.Lon == nil {
+					continue
+				}
+				if HaversineKM(*q.Lat, *q.Lon, *ev.Geometry.Lat, *ev.Geometry.Lon) > q.RadiusKM {
+					continue
+				}
 			}
 		}
 
@@ -266,9 +274,6 @@ func matchesView(ev model.FrequencyEvent, view string) bool {
 	case "radar":
 		// Radar: all geolocated events including quiet baseline Live Nodes.
 		return ev.Geometry.Lat != nil && ev.Geometry.Lon != nil
-	case "digital":
-		// Digital / Global Horizon: borderless systemic events or major global severity >= 4.
-		return ev.Topology == model.TopologyNonGeoSystemic || ev.Severity >= 4
 	case "static", "":
 		// Static: pure, unfiltered chronological firehose of everything.
 		return true

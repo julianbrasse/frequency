@@ -7,9 +7,8 @@ const HUBS = {
 };
 
 const VIEW_META = {
-  stream:  { title: "Stream",  sub: "Verified telemetry, official bulletins, press releases & corroborated threads." },
-  static:  { title: "Static",  sub: "Unfiltered chronological firehose — all incoming signals, raw observations & tips." },
-  digital: { title: "Digital Grid", sub: "Borderless systemic events — active CVEs, cloud outages & major global alerts." },
+  stream: { title: "Stream", sub: "Verified telemetry, official bulletins, press releases & corroborated threads." },
+  static: { title: "Static", sub: "Unfiltered chronological firehose — all incoming signals, raw observations & tips." },
 };
 
 const state = {

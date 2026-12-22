@@ -55,8 +55,9 @@ func TestStoreReplaceAndQuery(t *testing.T) {
 		t.Fatalf("ReplaceFeedEvents: %v", err)
 	}
 
-	// Spatial radius around Zurich should return only the Zurich event.
+	// Radar view with spatial radius around Zurich should return only the geolocated Zurich event.
 	gotLocal, err := st.QueryEvents(ctx, EventQuery{
+		View:     "radar",
 		Lat:      ptr(47.38),
 		Lon:      ptr(8.54),
 		RadiusKM: 10,
@@ -65,7 +66,21 @@ func TestStoreReplaceAndQuery(t *testing.T) {
 		t.Fatalf("QueryEvents local: %v", err)
 	}
 	if len(gotLocal) != 1 || gotLocal[0].ID != "urn:freq:test:zurich" {
-		t.Fatalf("expected 1 Zurich event, got %d", len(gotLocal))
+		t.Fatalf("expected 1 Zurich event on radar, got %d", len(gotLocal))
+	}
+
+	// Stream view around Zurich includes local events AND borderless NON_GEO_SYSTEMIC events.
+	gotStream, err := st.QueryEvents(ctx, EventQuery{
+		View:     "stream",
+		Lat:      ptr(47.38),
+		Lon:      ptr(8.54),
+		RadiusKM: 10,
+	})
+	if err != nil {
+		t.Fatalf("QueryEvents stream: %v", err)
+	}
+	if len(gotStream) != 2 {
+		t.Fatalf("expected 2 events in stream (local + non-geo), got %d", len(gotStream))
 	}
 
 	// PostType PRESS_RELEASE filter should return only the press release.
