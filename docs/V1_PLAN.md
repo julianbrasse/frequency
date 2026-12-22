@@ -30,10 +30,13 @@ Rather than cramming a desktop cockpit onto a phone, the UI is designed **mobile
 2. **Feed (Chronological Stream + Global/Digital)**
    - **Local Tab:** Zero-algorithm chronological list of events inside your Range Dial (or pinned Watchzones), with multi-source events grouped cleanly.
    - **Global / Digital Tab:** High-severity global physical events (Severity ≥ 4) + non-geographic systemic events (major cloud outages, BGP blackouts, actively exploited / critical CVEs) so they never clutter the local map.
-3. **Report (`+` Action — < 15-Second Eyewitness Flow)**
-   - Snap a photo/short clip directly from the phone camera (or upload from gallery, e.g., dashcam/doorbell—explicitly tagged as `External Upload`).
-   - Auto-fill GPS + timestamp (user can adjust pin on map).
-   - Pick a physical category (`Transit`, `Weather/Flood`, `Fire/Hazard`, `Road/Crowd`, `Other`) + optional short factual note.
+3. **Report (`+` Action — Fast Field & Tip Submission)**
+   - Snap a photo/short clip directly from the phone camera or attach primary evidence (dashcam/doorbell clip, document/PDF—explicitly tagged as `External Upload`).
+   - Auto-fill GPS + timestamp, with the ability to adjust the event pin on the map or mark the report as **Region-wide / Non-geographic** (e.g., policy decisions, outages, CVEs).
+   - **3 Post Types** (to support civic/investigative reporting without turning into opinion-driven social media):
+     - **Live Incident:** `Hazard & Emergency`, `Weather & Flood`, `Transit & Roads`, `Infrastructure & Outages`, `Cyber & Digital`, `Civic & Assemblies`.
+     - **Official Bulletin:** Direct structured notices from verified governments, municipalities, or public agencies.
+     - **Investigative Brief / Tip:** Evidence-backed reports from freelance journalists or whistleblowers (primary docs, records, media). Text-only tips without primary evidence remain strictly in the `Unverified` raw tier.
    - Submit with anti-bot check.
 4. **Watchzones & Preferences**
    - Save regions/places you care about (e.g., Home, Zurich HB, Parents' town) and customize which lenses/channels are active.
@@ -122,13 +125,14 @@ type FeedConnector interface {
 ### 4.3 Universal Event Schema (`FrequencyEvent`)
 One normalized JSON/SQL model represents every item on the platform:
 - `id` (deterministic URN, e.g. `urn:freq:alertswiss:...` or `urn:freq:report:...`)
+- `post_type`: `LIVE_INCIDENT` | `OFFICIAL_BULLETIN` | `INVESTIGATIVE_BRIEF`
 - `topology`: `GEO_POINT` | `GEO_POLYGON` | `GEO_CORRIDOR` | `NON_GEO_SYSTEMIC`
-- `domain`: `HAZARD` | `HYDRO` | `WEATHER` | `TRANSIT` | `AVIATION` | `WEBCAM` | `CYBER` | `CIVIC`
+- `domain`: `HAZARD` | `HYDRO` | `WEATHER` | `TRANSIT` | `AVIATION` | `WEBCAM` | `CYBER` | `CIVIC` | `INVESTIGATION`
 - `severity`: `1..5`
 - `title`, `summary`, `occurred_at`, `updated_at`, `expires_at`
 - `geometry`: `lat`, `lon`, optional `geojson`, `region_tags` (`["CH", "DACH"]`, `["GLOBAL"]`), optional `corridor_ref`
 - `provenance`: `source_tier` (`OFFICIAL_TELEMETRY`, `CORROBORATED`, `UNVERIFIED_REPORT`, `CONTESTED`), `author_tier` (`SYSTEM`, `ANONYMOUS`, `PSEUDONYMOUS`, `VERIFIED`), `sources[]`, `license_meta`
-- `media[]`: `kind` (`IMAGE`, `MP4`, `HLS_M3U8`), `url`/`proxy_url`, `sha256`, `dhash`, `exif_summary`, `capture_mode` (`IN_APP` vs `EXTERNAL_UPLOAD`)
+- `media[]`: `kind` (`IMAGE`, `MP4`, `HLS_M3U8`, `DOCUMENT`), `url`/`proxy_url`, `sha256`, `dhash`, `exif_summary`, `capture_mode` (`IN_APP` vs `EXTERNAL_UPLOAD`)
 - `community`: `confirm_count`, `resolved_count`, `flag_count` (kept strictly separate from official provenance)
 - `systemic_meta` (optional, for cyber/CVEs/outages): `cve_id`, `cvss`, `epss`, `cisa_kev`, `affected_stack[]`
 
@@ -169,8 +173,15 @@ Each milestone is small, runnable, and pushed to GitHub before moving to the nex
 - **Milestone 4 — Hardening & Public Launch Prep**
   - Docker Compose + deployment guide (e.g., single VPS + S3 media storage), contributor guide (`CONTRIBUTING.md` with "Add a Feed in 10 Minutes" template), security review (CSP, SSRF, upload limits, rate limits).
 
-### Explicitly Out of Scope for V1 (Later Phases)
-- Native iOS/Android apps (`RawCapture` hardware C2PA signing, Apple App Attest, offline BLE/Wi-Fi mesh).
-- Desktop-only multi-pane OSINT Analyst Studio (SunCalc shadow math, acoustic ranging, Dossier editor).
-- Enterprise B2B dashboard, paid SLAs, and third-party family tracking bridges.
-- Complex uncalibrated reputation math (Brier decay, automated crowd-brigade ML).
+### V2 Roadmap (Trust, Publishing & Native Mobile)
+- **Uneditable Proximity Badges:** Separate `Event Location` (editable pin) from `Capture Proof` (`On-Scene Proximity Verified` within ~1–2 km vs. `Remote / Unverified Location`, without storing/exposing exact uploader GPS).
+- **Verified Official Government & Agency Publishing:** Self-serve domain verification (DNS TXT on `.admin.ch` / `.gov` / `.gouv.fr` + vetting) so municipalities, transit agencies, and civil protection offices can publish structured `OFFICIAL_BULLETIN` posts natively.
+- **Freelance Journalist Investigative Briefs:** Structured long-form factual Dossiers linking multiple live events, timelines, and primary documents (PDFs, public records, geolocated media) with public audit trails.
+- **Whistleblower Safe Mode (Security-Audited):** Zero-IP-log anonymous intake, automated stripping of uploader-identifying EXIF/PDF metadata, and clear Tor/VPN OPSEC guidance.
+- **Native iOS & Android Apps:** `RawCapture` in-app camera with hardware C2PA signing, Apple App Attest / Android Play Integrity, and true background geofenced push alerts.
+
+### V3 Roadmap (OSINT Workbench & Planetary Resilience)
+- **Desktop OSINT Analyst Studio:** Multi-pane forensic workbench (SunCalc shadow/ephemeris checks, cross-bearing triangulation, multi-cam timeline sync, calibrated trust/reputation analytics).
+- **Offline Disaster Mesh:** Peer-to-peer BLE / Wi-Fi Direct relay for severed-grid emergencies.
+- **Enterprise / NGO / Newsroom API:** Commercial B2B firehose and team workspaces (strictly isolating `NON_COMMERCIAL` feeds) to sustainably fund the open-source project.
+
