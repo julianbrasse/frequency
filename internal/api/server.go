@@ -7,14 +7,20 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/julianbrasse/frequency/internal/auth"
+	"github.com/julianbrasse/frequency/internal/media"
 	"github.com/julianbrasse/frequency/internal/store"
 )
 
-// Server wires REST endpoints, SSE streaming, and embedded static assets.
+// Server wires REST endpoints, SSE streaming, Passkey auth, media uploads, and embedded static assets.
 type Server struct {
-	store  *store.Store
-	sse    *SSEHub
-	static fs.FS
+	store     *store.Store
+	sse       *SSEHub
+	static    fs.FS
+	auth      *auth.Service
+	antiBot   *auth.AntiBot
+	media     *media.Processor
+	uploadDir string
 }
 
 func NewServer(st *store.Store, sse *SSEHub, staticFS fs.FS) *Server {
@@ -25,6 +31,15 @@ func NewServer(st *store.Store, sse *SSEHub, staticFS fs.FS) *Server {
 	}
 }
 
+// WithCommunity attaches Passkey auth, PoW anti-bot, and media upload storage to the server.
+func (s *Server) WithCommunity(authSvc *auth.Service, antiBot *auth.AntiBot, mediaProc *media.Processor, uploadDir string) *Server {
+	s.auth = authSvc
+	s.antiBot = antiBot
+	s.media = mediaProc
+	s.uploadDir = uploadDir
+	return s
+}
+
 // Handler returns the root http.Handler with security headers.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
@@ -32,7 +47,17 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/health", s.handleHealth)
 	mux.HandleFunc("GET /api/events", s.handleListEvents)
 	mux.HandleFunc("GET /api/events/{id}", s.handleGetEvent)
+	mux.HandleFunc("POST /api/events/{id}/signal", s.handleEventSignal)
+	mux.HandleFunc("POST /api/reports", s.handleCreateReport)
 	mux.HandleFunc("GET /api/feeds", s.handleListFeeds)
+	mux.HandleFunc("GET /api/challenge", s.handleChallenge)
+	mux.HandleFunc("GET /api/auth/me", s.handleAuthMe)
+	mux.HandleFunc("POST /api/auth/register/begin", s.handleRegisterBegin)
+	mux.HandleFunc("POST /api/auth/register/finish", s.handleRegisterFinish)
+	mux.HandleFunc("POST /api/auth/login/begin", s.handleLoginBegin)
+	mux.HandleFunc("POST /api/auth/login/finish", s.handleLoginFinish)
+	mux.HandleFunc("POST /api/auth/logout", s.handleLogout)
+	mux.HandleFunc("GET /uploads/{name}", s.handleServeUpload)
 	mux.Handle("GET /api/stream", s.sse)
 
 	if s.static != nil {

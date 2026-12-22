@@ -105,27 +105,51 @@ type CommunitySignals struct {
 	FlagCount     int `json:"flag_count"`
 }
 
+// MediaAttachment represents an uploaded photo, video, or primary document.
+type MediaAttachment struct {
+	ID              string `json:"id"`
+	Kind            string `json:"kind"` // "IMAGE" | "DOCUMENT"
+	URL             string `json:"url"`
+	MimeType        string `json:"mime_type"`
+	OriginalSHA256  string `json:"original_sha256"`
+	DHash           string `json:"dhash,omitempty"`
+	DuplicateOfID   string `json:"duplicate_of_id,omitempty"`
+	MetadataStrip   bool   `json:"metadata_stripped"`
+	CaptureMode     string `json:"capture_mode"` // "IN_APP" | "EXTERNAL_UPLOAD"
+}
+
+// User represents a pseudonymous Passkey or Verified account (no email/phone required).
+type User struct {
+	ID            string     `json:"id"`
+	Handle        string     `json:"handle"`
+	AuthorTier    AuthorTier `json:"author_tier"` // PSEUDONYMOUS | VERIFIED
+	VerifiedLabel string     `json:"verified_label,omitempty"`
+	CreatedAt     time.Time  `json:"created_at"`
+}
+
 // FrequencyEvent is the canonical, universal record for all local and global items.
 type FrequencyEvent struct {
-	ID           string           `json:"id"`
-	FeedID       string           `json:"feed_id"`
-	PostType     PostType         `json:"post_type"`
-	Topology     Topology         `json:"topology"`
-	Domain       Domain           `json:"domain"`
-	Subtype      string           `json:"subtype"`
-	Severity     int              `json:"severity"` // 1 (Info) .. 5 (Critical)
-	Title        string           `json:"title"`
-	Summary      string           `json:"summary"`
-	Geometry     Geometry         `json:"geometry"`
-	SourceTier   SourceTier       `json:"source_tier"`
-	AuthorTier   AuthorTier       `json:"author_tier"`
-	Sources      []SourceRef      `json:"sources"`
-	SystemicMeta *SystemicMeta    `json:"systemic_meta,omitempty"`
-	Community    CommunitySignals `json:"community"`
-	RawMetrics   map[string]any   `json:"raw_metrics,omitempty"`
-	IsNominal    bool             `json:"is_nominal,omitempty"`
-	OccurredAt   time.Time        `json:"occurred_at"`
-	UpdatedAt    time.Time        `json:"updated_at"`
+	ID           string            `json:"id"`
+	FeedID       string            `json:"feed_id"`
+	PostType     PostType          `json:"post_type"`
+	Topology     Topology          `json:"topology"`
+	Domain       Domain            `json:"domain"`
+	Subtype      string            `json:"subtype"`
+	Severity     int               `json:"severity"` // 1 (Info) .. 5 (Critical)
+	Title        string            `json:"title"`
+	Summary      string            `json:"summary"`
+	Geometry     Geometry          `json:"geometry"`
+	SourceTier   SourceTier        `json:"source_tier"`
+	AuthorTier   AuthorTier        `json:"author_tier"`
+	AuthorHandle string            `json:"author_handle,omitempty"`
+	Sources      []SourceRef       `json:"sources"`
+	Media        []MediaAttachment `json:"media,omitempty"`
+	SystemicMeta *SystemicMeta     `json:"systemic_meta,omitempty"`
+	Community    CommunitySignals  `json:"community"`
+	RawMetrics   map[string]any    `json:"raw_metrics,omitempty"`
+	IsNominal    bool              `json:"is_nominal,omitempty"`
+	OccurredAt   time.Time         `json:"occurred_at"`
+	UpdatedAt    time.Time         `json:"updated_at"`
 }
 
 // FeedHealth reports live operational status and licensing metadata for each connector.

@@ -94,6 +94,43 @@ CREATE TABLE IF NOT EXISTS feed_health (
 	payload_json TEXT NOT NULL,
 	updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS users (
+	id TEXT PRIMARY KEY,
+	handle TEXT UNIQUE NOT NULL,
+	author_tier TEXT NOT NULL,
+	verified_label TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS passkey_credentials (
+	credential_id TEXT PRIMARY KEY,
+	user_id TEXT NOT NULL,
+	credential_json TEXT NOT NULL,
+	created_at TEXT NOT NULL,
+	FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_creds_user ON passkey_credentials(user_id);
+
+CREATE TABLE IF NOT EXISTS event_signals (
+	event_id TEXT NOT NULL,
+	actor_key TEXT NOT NULL,
+	actor_tier TEXT NOT NULL,
+	action TEXT NOT NULL, -- 'confirm', 'resolve', 'flag'
+	created_at TEXT NOT NULL,
+	PRIMARY KEY (event_id, actor_key)
+);
+
+CREATE TABLE IF NOT EXISTS media_index (
+	media_id TEXT PRIMARY KEY,
+	event_id TEXT NOT NULL,
+	original_sha256 TEXT NOT NULL,
+	dhash TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_media_sha256 ON media_index(original_sha256);
 `
 	if _, err := s.db.Exec(schema); err != nil {
 		return fmt.Errorf("migrate sqlite: %w", err)

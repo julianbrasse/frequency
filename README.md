@@ -2,7 +2,7 @@
 
 **Real-time situational awareness and open-source intelligence (OSINT) — live public telemetry + crowdsourced eyewitness verification, with zero engagement algorithms.**
 
-> **Status:** Milestone 1 built (Go single binary + SQLite + 6 live DACH/Global feeds + mobile-first MapLibre GL web UI). See [`docs/V1_PLAN.md`](docs/V1_PLAN.md) for the full roadmap.
+> **Status:** Milestone 2 built (Go single binary + SQLite + 6 live DACH/Global feeds + `+ Report` eyewitness uploads with SHA-256/dHash & EXIF stripping + WebAuthn Passkeys + self-hosted PoW anti-bot + `Tune In / Tune Out`). See [`docs/V1_PLAN.md`](docs/V1_PLAN.md) and [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
 
 ### Quick Start
 

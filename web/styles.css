@@ -124,6 +124,9 @@ html, body {
 }
 .rail-btn:hover { color: var(--tx-1); background: var(--bg-2); }
 .rail-btn.is-active { color: var(--tx-1); background: var(--bg-2); border-color: var(--line-2); }
+.rail-btn--cta { background: var(--tx-1); color: var(--bg-0); }
+.rail-btn--cta:hover { background: #fff; color: var(--bg-0); }
+.media-img { width: 100%; max-height: 280px; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--line-1); }
 .main { position: relative; overflow-y: auto; min-height: 0; }
 .content-col { max-width: 780px; margin: 0 auto; padding: 20px 18px 40px; }
 .view-title { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }

@@ -35,6 +35,10 @@
           <i data-lucide="activity" class="ic"></i>
           <span id="sources-count" class="f-mono">0/0</span>
         </button>
+        <button id="auth-btn" class="f-btn f-btn--sm" type="button" title="Passkey identity">
+          <i data-lucide="key-round" class="ic"></i>
+          <span id="auth-label">Anonymous</span>
+        </button>
       </div>
 
       <!-- Scope Popover (Hub + Range Dial) -->
@@ -68,6 +72,10 @@
           <i data-lucide="radar" class="ic-lg"></i>
           <span>Radar</span>
         </button>
+        <button class="rail-btn rail-btn--cta" id="open-report-btn" type="button">
+          <i data-lucide="plus" class="ic-lg"></i>
+          <span>Report</span>
+        </button>
         <button class="rail-btn" data-view="static" type="button">
           <i data-lucide="radio" class="ic-lg"></i>
           <span>Static</span>
@@ -76,7 +84,7 @@
 
       <!-- Main Stage -->
       <main class="main" id="main-stage">
-        <!-- STREAM / STATIC / DIGITAL FEED STAGE -->
+        <!-- STREAM / STATIC FEED STAGE -->
         <section id="stage-feed" class="content-col f-stack" style="--gap:14px">
           <div class="f-row f-row--between f-row--wrap">
             <div>
@@ -89,6 +97,7 @@
               <button class="f-chip" data-domain="TRANSIT" type="button">Transit</button>
               <button class="f-chip" data-domain="HYDRO" type="button">Hydro</button>
               <button class="f-chip" data-domain="CYBER" type="button">Cyber</button>
+              <button class="f-chip" data-domain="CIVIC" type="button">Civic</button>
             </div>
           </div>
 
@@ -105,6 +114,7 @@
             <button class="f-chip" data-domain="HAZARD" type="button">Hazards</button>
             <button class="f-chip" data-domain="TRANSIT" type="button">Transit</button>
             <button class="f-chip" data-domain="HYDRO" type="button">Hydro</button>
+            <button class="f-chip" data-domain="CIVIC" type="button">Civic</button>
           </div>
           <div class="map-legend f-row">
             <span><i class="dot sev-5"></i>Critical</span>
@@ -118,7 +128,7 @@
     </div>
   </div>
 
-  <!-- Reusable Event Detail Sheet (Bottom Sheet on Mobile, Drawer on Desktop) -->
+  <!-- Reusable Event Detail Sheet -->
   <div id="detail-backdrop" class="backdrop hidden"></div>
   <section id="detail-sheet" class="f-sheet f-stack hidden" role="dialog" aria-modal="true" aria-label="Event Details">
     <div class="f-row f-row--between">
@@ -129,6 +139,29 @@
     </div>
     <h2 id="detail-title" class="view-title" style="margin:4px 0 0"></h2>
     <p id="detail-summary" class="f-muted" style="margin:0"></p>
+
+    <!-- Community Tune In / Resolved / Tune Out (Strictly separate from official provenance) -->
+    <div class="f-surface f-stack" style="--gap:8px;padding:10px 12px">
+      <span class="section-label">Community Signals (Separate from Official Telemetry)</span>
+      <div class="f-row f-row--wrap" id="signal-actions">
+        <button class="f-btn f-btn--sm" data-signal="confirm" type="button">
+          <i data-lucide="check" class="ic"></i> Tune In (<span id="sig-confirm">0</span>)
+        </button>
+        <button class="f-btn f-btn--sm" data-signal="resolve" type="button">
+          <i data-lucide="check-check" class="ic"></i> Resolved (<span id="sig-resolve">0</span>)
+        </button>
+        <button class="f-btn f-btn--sm" data-signal="flag" type="button">
+          <i data-lucide="flag" class="ic"></i> Tune Out (<span id="sig-flag">0</span>)
+        </button>
+      </div>
+      <span id="signal-feedback" class="f-dim"></span>
+    </div>
+
+    <div id="detail-media-wrap" class="f-stack hidden" style="--gap:8px">
+      <span class="section-label">Attached Evidence</span>
+      <div id="detail-media" class="f-stack" style="--gap:8px"></div>
+    </div>
+
     <div class="kv-grid" id="detail-meta"></div>
     <div id="detail-metrics-wrap" class="f-stack" style="--gap:8px">
       <span class="section-label">Raw Telemetry</span>
@@ -139,6 +172,102 @@
       <div id="detail-sources" class="f-stack" style="--gap:8px"></div>
     </div>
   </section>
+
+  <!-- Reusable Sheet: + Report Composer -->
+  <section id="report-sheet" class="f-sheet f-stack hidden" role="dialog" aria-modal="true" aria-label="Submit Report">
+    <div class="f-row f-row--between">
+      <h2 class="view-title" style="font-size:17px">New Field Report / Tip</h2>
+      <button id="report-close" class="f-btn f-btn--sm" type="button" aria-label="Close">
+        <i data-lucide="x" class="ic"></i>
+      </button>
+    </div>
+    <p class="f-dim" style="margin:0">Unverified reports land in <strong>Static</strong> first and promote to <strong>Stream</strong> once corroborated. Posting as: <strong id="report-identity">Anonymous (PoW anti-bot)</strong></p>
+
+    <form id="report-form" class="f-stack" style="--gap:10px">
+      <div class="kv-grid">
+        <select name="post_type" class="f-field">
+          <option value="LIVE_INCIDENT">Live Incident</option>
+          <option value="INVESTIGATIVE_BRIEF">Investigative Tip / Brief</option>
+          <option value="OFFICIAL_BULLETIN">Official Bulletin (Verified)</option>
+          <option value="PRESS_RELEASE">Press Release (Verified)</option>
+        </select>
+        <select name="domain" class="f-field">
+          <option value="HAZARD">Hazard &amp; Emergency</option>
+          <option value="TRANSIT">Transit &amp; Roads</option>
+          <option value="HYDRO">Weather &amp; Flood</option>
+          <option value="CIVIC">Civic &amp; Government</option>
+          <option value="CYBER">Cyber &amp; Outage</option>
+          <option value="INVESTIGATION">Investigation</option>
+        </select>
+      </div>
+
+      <input name="title" class="f-field" required minlength="6" maxlength="180" placeholder="Objective factual headline (e.g., Overhead wire down at Stadelhofen)">
+      <textarea name="summary" class="f-field" style="height:84px;padding:8px 10px" maxlength="1200" placeholder="Observable facts, time, and context (no opinions)..."></textarea>
+
+      <div class="kv-grid">
+        <input name="place_name" class="f-field" placeholder="Place (e.g., Zürich Stadelhofen)">
+        <select name="severity" class="f-field">
+          <option value="2">Severity 2 — Notice</option>
+          <option value="3">Severity 3 — Moderate</option>
+          <option value="4">Severity 4 — High</option>
+          <option value="5">Severity 5 — Critical</option>
+        </select>
+      </div>
+
+      <div class="f-row f-row--between">
+        <label class="f-row f-dim" style="cursor:pointer">
+          <input type="checkbox" name="non_geo" id="report-non-geo"> Region-wide / Non-geographic
+        </label>
+        <button type="button" id="use-gps-btn" class="f-btn f-btn--sm">
+          <i data-lucide="locate-fixed" class="ic"></i> Use GPS
+        </button>
+      </div>
+
+      <div class="kv-grid" id="report-coords-row">
+        <input name="lat" id="report-lat" class="f-field f-mono" type="number" step="any" value="47.3769" placeholder="Latitude">
+        <input name="lon" id="report-lon" class="f-field f-mono" type="number" step="any" value="8.5417" placeholder="Longitude">
+      </div>
+
+      <div class="f-surface f-stack" style="--gap:6px;padding:10px 12px">
+        <span class="section-label">Evidence Attachment (JPEG, PNG, PDF &le; 10 MB)</span>
+        <input name="file" type="file" accept="image/jpeg,image/png,application/pdf" class="f-dim">
+        <label class="f-row f-dim" style="cursor:pointer">
+          <input type="checkbox" name="strip_metadata" value="true" checked> Strip EXIF / GPS / camera serial metadata (recommended)
+        </label>
+      </div>
+
+      <div id="report-error" class="f-notice f-notice--warn hidden"></div>
+      <button type="submit" id="report-submit" class="f-btn f-btn--primary">Publish Report</button>
+    </form>
+  </section>
+
+  <!-- Passkey Identity Dialog -->
+  <dialog id="auth-dialog" class="f-surface dialog" style="width:min(420px,94vw)">
+    <div class="f-row f-row--between" style="margin-bottom:12px">
+      <div>
+        <h2 class="view-title" style="font-size:16px">Passkey Identity</h2>
+        <span class="f-dim">No email, no phone, no password — hardware-backed pseudonymous identity.</span>
+      </div>
+      <button id="auth-close" class="f-btn f-btn--sm" type="button"><i data-lucide="x" class="ic"></i></button>
+    </div>
+
+    <div id="auth-logged-out" class="f-stack">
+      <input id="auth-handle" class="f-field" placeholder="Choose handle (e.g., scout_zurich)">
+      <div class="f-row">
+        <button id="passkey-register-btn" class="f-btn f-btn--primary" style="flex:1" type="button">Register Passkey</button>
+        <button id="passkey-login-btn" class="f-btn" style="flex:1" type="button">Sign In</button>
+      </div>
+      <div id="auth-msg" class="f-dim"></div>
+    </div>
+
+    <div id="auth-logged-in" class="f-stack hidden">
+      <div class="f-kv">
+        <span class="f-kv__k">Signed In As</span>
+        <span class="f-kv__v" id="auth-current-user"></span>
+      </div>
+      <button id="passkey-logout-btn" class="f-btn" type="button">Sign Out (Return to Anonymous)</button>
+    </div>
+  </dialog>
 
   <!-- Feed Health & Attribution Dialog -->
   <dialog id="sources-dialog" class="f-surface dialog">
