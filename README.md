@@ -2,7 +2,20 @@
 
 **Real-time situational awareness and open-source intelligence (OSINT) — live public telemetry + crowdsourced eyewitness verification, with zero engagement algorithms.**
 
-> **Status:** Planning (Pre-V1). No application code yet—we are finalizing the V1 architecture and roadmap in [`docs/V1_PLAN.md`](docs/V1_PLAN.md).
+> **Status:** Milestone 1 built (Go single binary + SQLite + 6 live DACH/Global feeds + mobile-first MapLibre GL web UI). See [`docs/V1_PLAN.md`](docs/V1_PLAN.md) for the full roadmap.
+
+### Quick Start
+
+```bash
+go run ./cmd/frequency
+# Open http://localhost:8080
+```
+
+Run tests:
+
+```bash
+go test ./...
+```
 
 ---
 

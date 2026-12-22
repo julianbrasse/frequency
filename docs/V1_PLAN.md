@@ -125,7 +125,7 @@ type FeedConnector interface {
 ### 4.3 Universal Event Schema (`FrequencyEvent`)
 One normalized JSON/SQL model represents every item on the platform:
 - `id` (deterministic URN, e.g. `urn:freq:alertswiss:...` or `urn:freq:report:...`)
-- `post_type`: `LIVE_INCIDENT` | `OFFICIAL_BULLETIN` | `INVESTIGATIVE_BRIEF`
+- `post_type`: `LIVE_INCIDENT` | `OFFICIAL_BULLETIN` | `PRESS_RELEASE` | `INVESTIGATIVE_BRIEF`
 - `topology`: `GEO_POINT` | `GEO_POLYGON` | `GEO_CORRIDOR` | `NON_GEO_SYSTEMIC`
 - `domain`: `HAZARD` | `HYDRO` | `WEATHER` | `TRANSIT` | `AVIATION` | `WEBCAM` | `CYBER` | `CIVIC` | `INVESTIGATION`
 - `severity`: `1..5`

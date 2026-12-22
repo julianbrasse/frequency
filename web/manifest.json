@@ -1,0 +1,9 @@
+{
+  "name": "Frequency",
+  "short_name": "Frequency",
+  "description": "Open-source real-time situational awareness & OSINT radar.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0e13",
+  "theme_color": "#0b0e13"
+}
