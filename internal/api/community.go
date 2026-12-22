@@ -360,3 +360,25 @@ func (s *Server) handleServeUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	http.ServeFile(w, r, filepath.Join(s.uploadDir, name))
 }
+
+func (s *Server) handleDeleteEvent(w http.ResponseWriter, r *http.Request) {
+	if s.auth == nil {
+		writeError(w, http.StatusForbidden, "moderator auth required")
+		return
+	}
+	u := s.auth.CurrentUser(r)
+	if u == nil || u.AuthorTier != model.AuthorTierVerified {
+		writeError(w, http.StatusForbidden, "only Verified accounts can remove reports")
+		return
+	}
+	eventID := r.PathValue("id")
+	ev, err := s.store.DeleteEvent(r.Context(), eventID)
+	if err != nil {
+		writeError(w, http.StatusNotFound, err.Error())
+		return
+	}
+	if s.sse != nil {
+		s.sse.Broadcast("event_deleted", map[string]any{"event_id": ev.ID})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"deleted": ev.ID})
+}

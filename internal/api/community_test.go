@@ -188,10 +188,33 @@ func TestMilestone2SecurityAndCommunityFlow(t *testing.T) {
 		t.Fatalf("expected duplicate_of_id=%s, got %q", created.ID, dupEv.Media[0].DuplicateOfID)
 	}
 
-	// Two distinct Passkey Tune-Ins promote UNVERIFIED_REPORT -> CORROBORATED (visible in Stream!).
-	_, _ = st.RecordSignal(context.Background(), created.ID, "usr:passkey1", model.AuthorTierPseudonymous, "confirm")
-	promoted, _ := st.RecordSignal(context.Background(), created.ID, "usr:passkey2", model.AuthorTierPseudonymous, "confirm")
+	// Sybil guard: two brand-new Passkeys (< 7 days old) must NOT promote UNVERIFIED_REPORT to CORROBORATED.
+	_ = st.CreateUser(context.Background(), model.User{ID: "new1", Handle: "new_1", AuthorTier: model.AuthorTierPseudonymous, CreatedAt: now})
+	_ = st.CreateUser(context.Background(), model.User{ID: "new2", Handle: "new_2", AuthorTier: model.AuthorTierPseudonymous, CreatedAt: now})
+	_, _ = st.RecordSignal(context.Background(), created.ID, "usr:new1", model.AuthorTierPseudonymous, "confirm")
+	notPromoted, _ := st.RecordSignal(context.Background(), created.ID, "usr:new2", model.AuthorTierPseudonymous, "confirm")
+	if notPromoted.SourceTier != model.SourceTierUnverifiedReport {
+		t.Fatalf("Sybil guard failed: brand-new Passkeys promoted event to %s", notPromoted.SourceTier)
+	}
+
+	// Two aged Passkeys (>= 7 days old) DO promote UNVERIFIED_REPORT -> CORROBORATED.
+	tenDaysAgo := now.Add(-10 * 24 * time.Hour)
+	_ = st.CreateUser(context.Background(), model.User{ID: "vet1", Handle: "vet_1", AuthorTier: model.AuthorTierPseudonymous, CreatedAt: tenDaysAgo})
+	_ = st.CreateUser(context.Background(), model.User{ID: "vet2", Handle: "vet_2", AuthorTier: model.AuthorTierPseudonymous, CreatedAt: tenDaysAgo})
+	_, _ = st.RecordSignal(context.Background(), created.ID, "usr:vet1", model.AuthorTierPseudonymous, "confirm")
+	promoted, _ := st.RecordSignal(context.Background(), created.ID, "usr:vet2", model.AuthorTierPseudonymous, "confirm")
 	if promoted.SourceTier != model.SourceTierCorroborated {
-		t.Fatalf("expected promotion to CORROBORATED after 2 Passkey Tune-Ins, got %s", promoted.SourceTier)
+		t.Fatalf("expected promotion to CORROBORATED after 2 aged Passkey Tune-Ins, got %s", promoted.SourceTier)
+	}
+
+	// Operator SetUserTier + DeleteEvent takedown work cleanly.
+	if err := st.SetUserTier(context.Background(), "vet_1", model.AuthorTierVerified, "SBB Media Office"); err != nil {
+		t.Fatalf("SetUserTier: %v", err)
+	}
+	if _, err := st.DeleteEvent(context.Background(), dupEv.ID); err != nil {
+		t.Fatalf("DeleteEvent: %v", err)
+	}
+	if gone, _ := st.GetEvent(context.Background(), dupEv.ID); gone != nil {
+		t.Fatalf("expected deleted event to be nil")
 	}
 }

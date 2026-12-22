@@ -249,6 +249,27 @@ function initMap() {
     zoom: h.zoom,
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: true }), "top-right");
+  map.on("click", (e) => {
+    if (!state.pickingLocation) return;
+    setReportPin(e.lngLat.lat, e.lngLat.lng, "Dropped Pin");
+    exitPickMode(true);
+  });
+}
+
+function setReportPin(lat, lon, label) {
+  document.getElementById("report-lat").value = lat.toFixed(5);
+  document.getElementById("report-lon").value = lon.toFixed(5);
+  document.getElementById("report-pin-label").textContent = `${label} (${lat.toFixed(4)}, ${lon.toFixed(4)})`;
+}
+
+function exitPickMode(reopenReport) {
+  state.pickingLocation = false;
+  document.getElementById("pick-banner").classList.add("hidden");
+  document.getElementById("radar-chips").classList.remove("hidden");
+  if (reopenReport) {
+    detailBackdrop.classList.remove("hidden");
+    reportSheet.classList.remove("hidden");
+  }
 }
 
 async function fetchViewData() {
@@ -547,11 +568,18 @@ document.getElementById("report-close").addEventListener("click", closeSheets);
 document.getElementById("report-non-geo").addEventListener("change", (e) => {
   document.getElementById("report-coords-row").classList.toggle("hidden", e.target.checked);
 });
+document.getElementById("pick-on-map-btn").addEventListener("click", () => {
+  state.pickingLocation = true;
+  closeSheets();
+  switchView("radar");
+  document.getElementById("radar-chips").classList.add("hidden");
+  document.getElementById("pick-banner").classList.remove("hidden");
+});
+document.getElementById("pick-cancel-btn").addEventListener("click", () => exitPickMode(true));
 document.getElementById("use-gps-btn").addEventListener("click", () => {
   if (!navigator.geolocation) return;
   navigator.geolocation.getCurrentPosition((pos) => {
-    document.getElementById("report-lat").value = pos.coords.latitude.toFixed(5);
-    document.getElementById("report-lon").value = pos.coords.longitude.toFixed(5);
+    setReportPin(pos.coords.latitude, pos.coords.longitude, "My GPS");
   });
 });
 

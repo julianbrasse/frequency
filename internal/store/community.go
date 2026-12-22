@@ -77,24 +77,35 @@ ON CONFLICT(event_id, actor_key) DO UPDATE SET action = excluded.action, actor_t
 		return nil, err
 	}
 
-	// Recompute community tallies and distinct Passkey/Verified confirmations.
-	rows, err := s.db.QueryContext(ctx, `SELECT action, actor_tier FROM event_signals WHERE event_id = ?`, eventID)
+	// Recompute community tallies and check account age / verified status for promotion.
+	// Sybil guard: brand-new Passkey accounts (< 7 days old) count toward confirm_count
+	// but cannot promote an UNVERIFIED_REPORT from Static into Stream.
+	rows, err := s.db.QueryContext(ctx, `
+SELECT s.action, s.actor_tier, COALESCE(u.created_at, '')
+FROM event_signals s
+LEFT JOIN users u ON s.actor_key = 'usr:' || u.id
+WHERE s.event_id = ?`, eventID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	var confirms, resolves, flags, trustedConfirms int
+	var confirms, resolves, flags, agedPasskeyConfirms, verifiedConfirms int
+	minAccountAge := time.Now().UTC().Add(-7 * 24 * time.Hour)
 	for rows.Next() {
-		var act, tier string
-		if err := rows.Scan(&act, &tier); err != nil {
+		var act, tier, createdStr string
+		if err := rows.Scan(&act, &tier, &createdStr); err != nil {
 			return nil, err
 		}
 		switch act {
 		case "confirm":
 			confirms++
-			if tier == string(model.AuthorTierPseudonymous) || tier == string(model.AuthorTierVerified) {
-				trustedConfirms++
+			if tier == string(model.AuthorTierVerified) {
+				verifiedConfirms++
+			} else if tier == string(model.AuthorTierPseudonymous) {
+				if createdAt, err := time.Parse(time.RFC3339, createdStr); err == nil && createdAt.Before(minAccountAge) {
+					agedPasskeyConfirms++
+				}
 			}
 		case "resolve":
 			resolves++
@@ -112,9 +123,9 @@ ON CONFLICT(event_id, actor_key) DO UPDATE SET action = excluded.action, actor_t
 		FlagCount:     flags,
 	}
 
-	// Deterministic promotion rule for community reports (never touches OFFICIAL_TELEMETRY).
+	// Deterministic promotion rule (Hard Separation: never touches OFFICIAL_TELEMETRY).
 	if ev.SourceTier != model.SourceTierOfficialTelemetry {
-		if trustedConfirms >= 2 && flags == 0 {
+		if (verifiedConfirms >= 1 || agedPasskeyConfirms >= 2) && flags == 0 {
 			ev.SourceTier = model.SourceTierCorroborated
 		} else if flags >= 2 && flags > confirms {
 			ev.SourceTier = model.SourceTierContested
@@ -123,6 +134,46 @@ ON CONFLICT(event_id, actor_key) DO UPDATE SET action = excluded.action, actor_t
 	ev.UpdatedAt = time.Now().UTC()
 
 	if err := s.InsertEvent(ctx, *ev); err != nil {
+		return nil, err
+	}
+	return ev, nil
+}
+
+// SetUserTier promotes or updates a user's verification tier and label (operator CLI / admin).
+func (s *Store) SetUserTier(ctx context.Context, handle string, tier model.AuthorTier, label string) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE users SET author_tier = ?, verified_label = ? WHERE handle = ?`, string(tier), label, handle)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return fmt.Errorf("user handle %q not found", handle)
+	}
+	return nil
+}
+
+// DeleteEvent removes an event and its signals/media index rows (moderation takedown).
+// Returns the deleted event so callers can also remove any uploaded files on disk.
+func (s *Store) DeleteEvent(ctx context.Context, eventID string) (*model.FrequencyEvent, error) {
+	ev, err := s.GetEvent(ctx, eventID)
+	if err != nil {
+		return nil, err
+	}
+	if ev == nil {
+		return nil, fmt.Errorf("event %q not found", eventID)
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	_, _ = tx.ExecContext(ctx, `DELETE FROM event_signals WHERE event_id = ?`, eventID)
+	_, _ = tx.ExecContext(ctx, `DELETE FROM media_index WHERE event_id = ?`, eventID)
+	if _, err := tx.ExecContext(ctx, `DELETE FROM events WHERE id = ?`, eventID); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 	return ev, nil

@@ -47,6 +47,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/health", s.handleHealth)
 	mux.HandleFunc("GET /api/events", s.handleListEvents)
 	mux.HandleFunc("GET /api/events/{id}", s.handleGetEvent)
+	mux.HandleFunc("DELETE /api/events/{id}", s.handleDeleteEvent)
 	mux.HandleFunc("POST /api/events/{id}/signal", s.handleEventSignal)
 	mux.HandleFunc("POST /api/reports", s.handleCreateReport)
 	mux.HandleFunc("GET /api/feeds", s.handleListFeeds)

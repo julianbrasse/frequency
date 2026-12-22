@@ -31,17 +31,13 @@
           <i data-lucide="search" class="ic search-ic"></i>
           <input id="search-input" class="f-field search-field" type="search" placeholder="Filter signals, CVEs, places..." autocomplete="off">
         </div>
-        <button id="sources-btn" class="f-btn f-btn--sm" type="button" title="Feed health & attribution">
-          <i data-lucide="activity" class="ic"></i>
-          <span id="sources-count" class="f-mono">0/0</span>
-        </button>
         <button id="auth-btn" class="f-btn f-btn--sm" type="button" title="Passkey identity">
           <i data-lucide="key-round" class="ic"></i>
           <span id="auth-label">Anonymous</span>
         </button>
       </div>
 
-      <!-- Scope Popover (Hub + Range Dial) -->
+      <!-- Scope Popover (Hub + Range Dial + Feed Health) -->
       <div id="scope-popover" class="f-surface popover f-stack hidden" role="dialog" aria-label="Location and Range">
         <span class="section-label">Region Hub</span>
         <select id="hub-select" class="f-field">
@@ -58,6 +54,10 @@
           <button class="f-chip is-active" data-range="250" type="button">250 km</button>
           <button class="f-chip" data-range="0" type="button">Global</button>
         </div>
+        <button id="sources-btn" class="f-btn f-btn--sm" type="button" style="justify-content:space-between">
+          <span class="f-row"><i data-lucide="activity" class="ic"></i> Live Feeds &amp; Licenses</span>
+          <span id="sources-count" class="f-mono f-dim">0/0</span>
+        </button>
       </div>
     </header>
 
@@ -109,6 +109,11 @@
         <!-- FULL-BLEED RADAR MAP STAGE -->
         <section id="stage-radar" class="radar-stage hidden" aria-label="Interactive Radar Map">
           <div id="map" class="map-canvas"></div>
+          <div id="pick-banner" class="map-floating f-surface f-row hidden" style="padding:8px 12px;border-color:var(--info)">
+            <i data-lucide="map-pin" class="ic" style="color:var(--info)"></i>
+            <span>Tap anywhere on the map to drop the incident pin</span>
+            <button id="pick-cancel-btn" class="f-btn f-btn--sm" type="button">Cancel</button>
+          </div>
           <div class="map-floating f-row f-row--wrap" id="radar-chips">
             <button class="f-chip is-active" data-domain="ALL" type="button">All</button>
             <button class="f-chip" data-domain="HAZARD" type="button">Hazards</button>
@@ -214,18 +219,26 @@
         </select>
       </div>
 
-      <div class="f-row f-row--between">
-        <label class="f-row f-dim" style="cursor:pointer">
-          <input type="checkbox" name="non_geo" id="report-non-geo"> Region-wide / Non-geographic
-        </label>
-        <button type="button" id="use-gps-btn" class="f-btn f-btn--sm">
-          <i data-lucide="locate-fixed" class="ic"></i> Use GPS
-        </button>
-      </div>
-
-      <div class="kv-grid" id="report-coords-row">
-        <input name="lat" id="report-lat" class="f-field f-mono" type="number" step="any" value="47.3769" placeholder="Latitude">
-        <input name="lon" id="report-lon" class="f-field f-mono" type="number" step="any" value="8.5417" placeholder="Longitude">
+      <div class="f-surface f-stack" id="report-location-box" style="--gap:8px;padding:10px 12px">
+        <div class="f-row f-row--between">
+          <span class="section-label">Incident Location</span>
+          <label class="f-row f-dim" style="cursor:pointer">
+            <input type="checkbox" name="non_geo" id="report-non-geo"> Non-geographic
+          </label>
+        </div>
+        <div id="report-coords-row" class="f-stack" style="--gap:8px">
+          <div class="f-kv"><span class="f-kv__k">Selected Pin</span><span class="f-kv__v" id="report-pin-label">Zürich (47.3769, 8.5417)</span></div>
+          <input type="hidden" name="lat" id="report-lat" value="47.3769">
+          <input type="hidden" name="lon" id="report-lon" value="8.5417">
+          <div class="f-row">
+            <button type="button" id="pick-on-map-btn" class="f-btn f-btn--sm" style="flex:1">
+              <i data-lucide="map-pin" class="ic"></i> Pick on Radar
+            </button>
+            <button type="button" id="use-gps-btn" class="f-btn f-btn--sm" style="flex:1">
+              <i data-lucide="locate-fixed" class="ic"></i> Use My GPS
+            </button>
+          </div>
+        </div>
       </div>
 
       <div class="f-surface f-stack" style="--gap:6px;padding:10px 12px">
