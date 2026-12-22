@@ -1,0 +1,27 @@
+# Binaries & build artifacts
+/bin/
+/dist/
+/frequency
+*.exe
+*.out
+
+# Local databases & uploads
+*.db
+*.db-shm
+*.db-wal
+/data/
+/uploads/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Editor & OS files
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Node / frontend tooling (if used for TS build)
+node_modules/
